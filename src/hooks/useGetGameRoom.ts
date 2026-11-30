@@ -88,11 +88,33 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
       console.log('Maximum players:', maxUsers)
       console.log('Display name:', cleanName)
 
+      // Local-only TURN settings for testing Metered before deploying a Worker.
+      const localTurnUrl = import.meta.env.VITE_LOCAL_TURN_URL
+      const localTurnUsername = import.meta.env.VITE_LOCAL_TURN_USERNAME
+      const localTurnCredential = import.meta.env.VITE_LOCAL_TURN_CREDENTIAL
+      const turnConfig = import.meta.env.DEV &&
+        localTurnUrl && localTurnUsername && localTurnCredential
+        ? [{
+            urls: localTurnUrl,
+            username: localTurnUsername,
+            credential: localTurnCredential,
+          }]
+        : undefined
+
       const room = joinRoom(
         {
           appId,
           password,
           maxUsers,
+          ...(turnConfig
+            ? {
+                turnConfig,
+                // Force a relay locally so a successful connection verifies TURN.
+                ...(import.meta.env.DEV
+                  ? { rtcConfig: { iceTransportPolicy: 'relay' as const } }
+                  : {}),
+              }
+            : {}),
         },
         roomId
       )
