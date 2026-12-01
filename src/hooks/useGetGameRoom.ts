@@ -88,11 +88,12 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
       console.log('Maximum players:', maxUsers)
       console.log('Display name:', cleanName)
 
-      // Local-only TURN settings for testing Metered before deploying a Worker.
+      // Prefer the direct local credentials while testing, then use the Worker
+      // endpoint in deployed builds so the Metered API key stays server-side.
       const localTurnUrl = import.meta.env.VITE_LOCAL_TURN_URL
       const localTurnUsername = import.meta.env.VITE_LOCAL_TURN_USERNAME
       const localTurnCredential = import.meta.env.VITE_LOCAL_TURN_CREDENTIAL
-      const turnConfig = import.meta.env.DEV &&
+      let turnConfig: RTCIceServer[] | undefined = import.meta.env.DEV &&
         localTurnUrl && localTurnUsername && localTurnCredential
         ? [{
             urls: localTurnUrl,
@@ -100,6 +101,20 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
             credential: localTurnCredential,
           }]
         : undefined
+
+      if (!turnConfig && import.meta.env.VITE_TURN_CREDENTIALS_URL) {
+        try {
+          const response = await fetch(import.meta.env.VITE_TURN_CREDENTIALS_URL, {
+            cache: 'no-store',
+          })
+          if (!response.ok) {
+            throw new Error(`TURN credentials endpoint returned ${response.status}`)
+          }
+          turnConfig = await response.json() as RTCIceServer[]
+        } catch (turnError) {
+          console.warn('Could not load TURN credentials; trying a direct connection.', turnError)
+        }
+      }
 
       const room = joinRoom(
         {
