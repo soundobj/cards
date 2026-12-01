@@ -88,11 +88,48 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
       console.log('Maximum players:', maxUsers)
       console.log('Display name:', cleanName)
 
+      // Prefer the direct local credentials while testing, then use the Worker
+      // endpoint in deployed builds so the Metered API key stays server-side.
+      const localTurnUrl = import.meta.env.VITE_LOCAL_TURN_URL
+      const localTurnUsername = import.meta.env.VITE_LOCAL_TURN_USERNAME
+      const localTurnCredential = import.meta.env.VITE_LOCAL_TURN_CREDENTIAL
+      let turnConfig: RTCIceServer[] | undefined = import.meta.env.DEV &&
+        localTurnUrl && localTurnUsername && localTurnCredential
+        ? [{
+            urls: localTurnUrl,
+            username: localTurnUsername,
+            credential: localTurnCredential,
+          }]
+        : undefined
+
+      if (!turnConfig && import.meta.env.VITE_TURN_CREDENTIALS_URL) {
+        try {
+          const response = await fetch(import.meta.env.VITE_TURN_CREDENTIALS_URL, {
+            cache: 'no-store',
+          })
+          if (!response.ok) {
+            throw new Error(`TURN credentials endpoint returned ${response.status}`)
+          }
+          turnConfig = await response.json() as RTCIceServer[]
+        } catch (turnError) {
+          console.warn('Could not load TURN credentials; trying a direct connection.', turnError)
+        }
+      }
+
       const room = joinRoom(
         {
           appId,
           password,
           maxUsers,
+          ...(turnConfig
+            ? {
+                turnConfig,
+                // Force a relay locally so a successful connection verifies TURN.
+                ...(import.meta.env.DEV
+                  ? { rtcConfig: { iceTransportPolicy: 'relay' as const } }
+                  : {}),
+              }
+            : {}),
         },
         roomId
       )

@@ -16,7 +16,7 @@ const playerO: Player = {
   cards: [],
 }
 
-const player1 : Player = {
+const player1: Player = {
   id: 1,
   name: 'pichi',
   wonCards: [],
@@ -42,12 +42,12 @@ function App() {
 
   useEffect(() => {
     console.log("🎮 Initial state:", actorRef.getSnapshot().value);
-  
+
     const subscription = actorRef.subscribe((snapshot) => {
       console.log("🎮 STATE:", snapshot.value);
       console.log("📦 CONTEXT:", snapshot.context);
     });
-  
+
     return () => subscription.unsubscribe();
   }, [actorRef]);
 
@@ -70,32 +70,35 @@ function App() {
   return (
     <>
       <section id="center">
-        <div className="table-area">
-          <Table
-            cards={state.context.tableHand}
-            deckCount={state.context.deck.length}
-            gameSuitCard={state.context.gameSuitCard}
-            currentPlayerName={currentPlayerName}
-            handWinnerName={handWinnerName}
-            winningCardId={state.context.handWinningCardId}
-            gameStats={gameStats}
-          />
-        </div>
-        <div className="player-hands">
-          {gamePlayers.map((player) => (
-            <section className="player-seat" key={player.id}>
-              <h3>{player.name}</h3>
-              <PlayerHand
-                cards={player.cards}
-                disabled={!isPlayingHand || state.context.currentPlayerId !== player.id}
-                onCardClick={(card) =>
-                  send({ type: 'playCard', playerId: player.id, cardId: card.id })
-                }
+        {(isGameInProgress || isGameOver) &&
+          <>
+            <div className="table-area">
+              <Table
+                cards={state.context.tableHand}
+                deckCount={state.context.deck.length}
+                gameSuitCard={state.context.gameSuitCard}
+                currentPlayerName={currentPlayerName}
+                handWinnerName={handWinnerName}
+                winningCardId={state.context.handWinningCardId}
+                gameStats={gameStats}
               />
-            </section>
-          ))}
-        </div>
-        <h1>Make sure your VPN is off!!</h1>
+            </div>
+            <div className="player-hands">
+              {gamePlayers.map((player) => (
+                <section className="player-seat" key={player.id}>
+                  <h3>{player.name}</h3>
+                  <PlayerHand
+                    cards={player.cards}
+                    disabled={!isPlayingHand || state.context.currentPlayerId !== player.id}
+                    onCardClick={(card) =>
+                      send({ type: 'playCard', playerId: player.id, cardId: card.id })
+                    }
+                  />
+                </section>
+              ))}
+            </div>
+          </>}
+
         <div className="game-heading">
           <h1>{isHost ? 'Create a game' : 'Join a game'}</h1>
           {isHost && (
