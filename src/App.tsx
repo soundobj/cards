@@ -1,31 +1,23 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import './App.css'
 
 import { useGetGameRoom } from './hooks/useGetGameRoom'
+import { useBriscaGameRoom } from './hooks/useBriscaGameRoom'
+import type { BriscaPublicView } from './hooks/useBriscaGameRoom'
 import { briscaMachine } from './machines/briscaMachine'
 import { useMachine } from '@xstate/react'
-import { getGameStats, type Player } from './spanishDeck/games/brisca/brisca'
+import { getGameStats, type BriscaCard, type Player } from './spanishDeck/games/brisca/brisca'
 import PlayerHand from './PlayerHand/PlayerHand'
 import Table from './Table/Table'
-
-const playerO: Player = {
-  id: 0,
-  name: 'papi',
-  wonCards: [],
-  cards: [],
-}
-
-const player1: Player = {
-  id: 1,
-  name: 'pichi',
-  wonCards: [],
-  cards: []
-};
 
 function App() {
   const [displayName, setDisplayName] = useState('')
   const [fastForwardToFinalHand, setFastForwardToFinalHand] = useState(false)
+  const [pendingOnPublicView, setPendingOnPublicView] = useState<BriscaPublicView | null>(null)
+  const [playRequestError, setPlayRequestError] = useState<string | null>(null)
+  const gamePlayerUserIdsRef = useRef<Record<number, string>>({})
+  const lastSentHandSignaturesRef = useRef<Record<number, string>>({})
 
   const {
     connect,
@@ -36,7 +28,17 @@ function App() {
     loading,
     error,
     players,
+    myUserId,
   } = useGetGameRoom('github.soundobj/cards', 2)
+  const {
+    privateHand,
+    publicView: receivedPublicView,
+    sendPrivatePlayerMessage,
+    sendPublicView,
+    clearGameView,
+    requestPlayCard,
+    setPlayCardRequestHandler,
+  } = useBriscaGameRoom(room)
 
   const [state, send, actorRef] = useMachine(briscaMachine);
 
@@ -52,52 +54,224 @@ function App() {
   }, [actorRef]);
 
   const connected = !!room
-  const gamePlayers = state.context.players ?? [playerO, player1]
+  const authoritativePlayers = state.context.players ?? []
   const isPlayingHand = state.matches({ PLAYING_GAME: 'PLAYING_HAND' })
   const isAnnouncingHandWinner = state.matches({ PLAYING_GAME: 'ANNOUNCING_HAND_WINNER' })
   const isGameOver = state.matches({ PLAYING_GAME: 'GAME_OVER' })
   const isGameInProgress = (state.matches('PLAYING_GAME') && !isGameOver)
   const currentPlayerName = isPlayingHand
-    ? gamePlayers.find((player) => player.id === state.context.currentPlayerId)?.name ?? null
+    ? authoritativePlayers.find((player) => player.id === state.context.currentPlayerId)?.name ?? null
     : null
   const handWinnerName = isAnnouncingHandWinner
-    ? gamePlayers.find((player) => player.id === state.context.handWinnerId)?.name ?? null
+    ? authoritativePlayers.find((player) => player.id === state.context.handWinnerId)?.name ?? null
     : null
   const gameStats = state.matches({ PLAYING_GAME: 'GAME_OVER' })
     ? getGameStats(state.context.players ?? [])
     : []
 
+  const myPlayerId = isHost && myUserId
+    ? Object.entries(gamePlayerUserIdsRef.current)
+        .find(([, userId]) => userId === myUserId)?.[0]
+    : privateHand?.playerId?.toString()
+  const localPlayer = authoritativePlayers.find(
+    (player) => player.id === Number(myPlayerId),
+  )
+  const localPlayerName = isHost
+    ? localPlayer?.name
+    : privateHand?.playerName ?? players.find((player) => player.userId === myUserId)?.name
+  const localPlayerCards = isHost
+    ? localPlayer?.cards ?? []
+    : privateHand?.cards ?? []
+  const hasLocalHand = isHost ? Boolean(localPlayer) : Boolean(privateHand)
+  const hostUserId = players.find((player) => player.isHost)?.userId ?? null
+  const peerCanPlay = Boolean(
+    !isHost &&
+    privateHand &&
+    receivedPublicView?.isPlayingHand &&
+    receivedPublicView.currentPlayerId === privateHand.playerId,
+  )
+  const playRequestPending = Boolean(
+    pendingOnPublicView && pendingOnPublicView === receivedPublicView,
+  )
+  const tableView: BriscaPublicView | null = isHost
+    ? state.matches('PLAYING_GAME')
+      ? {
+          cards: state.context.tableHand,
+          deckCount: state.context.deck.length,
+          gameSuitCard: state.context.gameSuitCard,
+          currentPlayerId: state.context.currentPlayerId,
+          isPlayingHand,
+          isGameOver,
+          currentPlayerName,
+          handWinnerName,
+          winningCardId: state.context.handWinningCardId,
+          gameStats,
+        }
+      : null
+    : receivedPublicView
+
+  const startGame = (type: 'prepareGame' | 'newGame') => {
+    if (players.length !== 2) return
+
+    const gamePlayers: Player[] = players.map((roomPlayer, id) => ({
+      id,
+      name: roomPlayer.name,
+      wonCards: [],
+      cards: [],
+    }))
+
+    gamePlayerUserIdsRef.current = Object.fromEntries(
+      players.map((roomPlayer, id) => [id, roomPlayer.userId]),
+    )
+    lastSentHandSignaturesRef.current = {}
+    if (type === 'newGame') {
+      void clearGameView().catch((sendError) => {
+        console.warn('Could not clear previous Brisca view', sendError)
+      })
+    }
+    send({ type, players: gamePlayers, fastForwardToFinalHand })
+  }
+
+  const cancelGame = () => {
+    void clearGameView().catch((sendError) => {
+      console.warn('Could not clear the guest Brisca view', sendError)
+    })
+    gamePlayerUserIdsRef.current = {}
+    lastSentHandSignaturesRef.current = {}
+    send({ type: 'cancelGame' })
+  }
+
+  useEffect(() => {
+    if (state.matches('GAME_PREP')) {
+      lastSentHandSignaturesRef.current = {}
+      return
+    }
+    if (!isHost || !state.matches('PLAYING_GAME')) return
+
+    const playersToDeal = state.context.players ?? []
+    if (playersToDeal.length !== 2) return
+
+    for (const player of playersToDeal) {
+      const targetUserId = gamePlayerUserIdsRef.current[player.id]
+      if (!targetUserId || targetUserId === myUserId) continue
+
+      const signature = player.cards.map((card) => card.id).join(',')
+      if (lastSentHandSignaturesRef.current[player.id] === signature) continue
+      lastSentHandSignaturesRef.current[player.id] = signature
+
+      void sendPrivatePlayerMessage(targetUserId, {
+        type: 'private-hand',
+        playerId: player.id,
+        playerName: player.name,
+        cards: player.cards,
+      }).catch((sendError) => {
+        console.error(`Could not send player ${player.id}'s hand`, sendError)
+      })
+    }
+  }, [state, isHost, myUserId, sendPrivatePlayerMessage])
+
+  useEffect(() => {
+    if (!isHost) return
+
+    return setPlayCardRequestHandler((request, { userId }) => {
+      const playerEntry = Object.entries(gamePlayerUserIdsRef.current)
+        .find(([, playerUserId]) => playerUserId === userId)
+      if (!playerEntry) {
+        return { accepted: false, reason: 'You are not assigned to a player seat.' }
+      }
+
+      const playerId = Number(playerEntry[0])
+      const game = actorRef.getSnapshot()
+      if (!game.matches({ PLAYING_GAME: 'PLAYING_HAND' })) {
+        return { accepted: false, reason: 'It is not a valid time to play a card.' }
+      }
+      if (game.context.currentPlayerId !== playerId) {
+        return { accepted: false, reason: 'It is not your turn.' }
+      }
+
+      const player = game.context.players?.find((candidate) => candidate.id === playerId)
+      if (!player?.cards.some((card) => card.id === request.cardId)) {
+        return { accepted: false, reason: 'That card is not in your hand.' }
+      }
+
+      send({ type: 'playCard', playerId, cardId: request.cardId })
+      return { accepted: true }
+    })
+  }, [isHost, actorRef, send, setPlayCardRequestHandler])
+
+  useEffect(() => {
+    if (!isHost || !state.matches('PLAYING_GAME')) return
+
+    const publicView: BriscaPublicView = {
+      cards: state.context.tableHand,
+      deckCount: state.context.deck.length,
+      gameSuitCard: state.context.gameSuitCard,
+      currentPlayerId: state.context.currentPlayerId,
+      isPlayingHand,
+      isGameOver,
+      currentPlayerName,
+      handWinnerName,
+      winningCardId: state.context.handWinningCardId,
+      gameStats: isGameOver ? getGameStats(state.context.players ?? []) : [],
+    }
+
+    void sendPublicView(publicView).catch((sendError) => {
+      console.error('Could not send the public Brisca view', sendError)
+    })
+  }, [state, isHost, isGameOver, isPlayingHand, currentPlayerName, handWinnerName, sendPublicView])
+
+  const handleCardClick = (cardId: BriscaCard['id']) => {
+    if (isHost && localPlayer) {
+      send({ type: 'playCard', playerId: localPlayer.id, cardId })
+      return
+    }
+    if (!peerCanPlay || !hostUserId) return
+
+    setPendingOnPublicView(receivedPublicView)
+    setPlayRequestError(null)
+    void requestPlayCard(cardId, hostUserId).then((response) => {
+      if (!response.accepted) {
+        setPendingOnPublicView(null)
+        setPlayRequestError(response.reason ?? 'The host rejected that move.')
+      }
+    }).catch((requestError: unknown) => {
+      setPendingOnPublicView(null)
+      setPlayRequestError(
+        requestError instanceof Error ? requestError.message : 'Could not send your move.',
+      )
+    })
+  }
+
   return (
     <>
       <section id="center">
-        {(isGameInProgress || isGameOver) &&
+        {(Boolean(tableView) || hasLocalHand) &&
           <>
-            <div className="table-area">
-              <Table
-                cards={state.context.tableHand}
-                deckCount={state.context.deck.length}
-                gameSuitCard={state.context.gameSuitCard}
-                currentPlayerName={currentPlayerName}
-                handWinnerName={handWinnerName}
-                winningCardId={state.context.handWinningCardId}
-                gameStats={gameStats}
-              />
-            </div>
-            <div className="player-hands">
-              {gamePlayers.map((player) => (
-                <section className="player-seat" key={player.id}>
-                  <h3>{player.name}</h3>
+            {tableView && (
+              <div className="table-area">
+                <Table {...tableView} />
+              </div>
+            )}
+            {hasLocalHand && (
+              <div className="player-hands">
+                <section className="player-seat" key={localPlayer?.id ?? privateHand?.playerId}>
+                  <h3>{localPlayerName}</h3>
                   <PlayerHand
-                    cards={player.cards}
-                    disabled={!isPlayingHand || state.context.currentPlayerId !== player.id}
-                    onCardClick={(card) =>
-                      send({ type: 'playCard', playerId: player.id, cardId: card.id })
-                    }
+                    cards={localPlayerCards}
+                    disabled={isHost
+                      ? !isPlayingHand || state.context.currentPlayerId !== localPlayer?.id
+                      : !peerCanPlay || playRequestPending}
+                    onCardClick={(card) => handleCardClick(card.id)}
                   />
+                  {playRequestError && <p role="alert">{playRequestError}</p>}
                 </section>
-              ))}
-            </div>
+              </div>
+            )}
           </>}
+
+        {tableView?.isGameOver && (
+          <p role="status" aria-live="polite">Game over. Final scores are shown above.</p>
+        )}
 
         <div className="game-heading">
           <h1>{isHost ? 'Create a game' : 'Join a game'}</h1>
@@ -116,23 +290,16 @@ function App() {
           <button
             onClick={() => {
               if (isGameOver) {
-                send({
-                  type: 'newGame',
-                  players: [playerO, player1],
-                  fastForwardToFinalHand,
-                })
+                startGame('newGame')
               } else if (isGameInProgress) {
-                send({ type: 'cancelGame' })
+                cancelGame()
               } else {
-                send({
-                  type: 'prepareGame',
-                  players: [playerO, player1],
-                  fastForwardToFinalHand,
-                })
+                startGame('prepareGame')
               }
             }}
+            disabled={!isGameInProgress && players.length !== 2}
           >
-            {isGameOver ? 'New game' : isGameInProgress ? 'Cancel game' : 'Start game'}
+            {isGameOver ? 'New game' : isGameInProgress ? 'Cancel game' : players.length !== 2 ? 'Waiting for player' : 'Start game'}
           </button>
         )}
         {!connected && (
