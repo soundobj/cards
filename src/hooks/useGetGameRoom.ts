@@ -13,6 +13,7 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const [players, setPlayers] = useState<Player[]>([])
+  const [myUserId, setMyUserId] = useState<string | null>(null)
 
   const [isHost] = useState(
     () => !new URL(window.location.href).searchParams.has('room')
@@ -42,6 +43,7 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
     if (updateState) {
       setInviteLink(null)
       setPlayers([])
+      setMyUserId(null)
     }
   }, [])
 
@@ -183,6 +185,7 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
       const self = await room.getSelf()
 
       console.log('MY IDENTITY:', self)
+      setMyUserId(self.userId)
 
       // Create shared player profile state.
       const playerState = room.makeUserState('player-profile', {
@@ -211,11 +214,26 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
 
       // Subscribe to existing and future player profiles.
       unsubscribePlayersRef.current = playerState.onChange(
-        updatePlayers,
+        (profile, metadata) => {
+          if (import.meta.env.DEV) {
+            console.log(
+              metadata.self ? '[TRYSTERO LOCAL STATE] player-profile' : '[TRYSTERO RECEIVE] player-profile',
+              { userId: metadata.userId, profile, removed: metadata.removed },
+            )
+          }
+          updatePlayers()
+        },
         { replay: true }
       )
 
       // Publish this player's profile.
+      if (import.meta.env.DEV) {
+        console.log('[TRYSTERO SEND] player-profile state', {
+          userId: self.userId,
+          name: cleanName,
+          isHost,
+        })
+      }
       playerState.set({
         name: cleanName,
         isHost,
@@ -269,5 +287,6 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
     error,
     room: roomRef.current,
     players,
+    myUserId,
   }
 }
