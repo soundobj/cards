@@ -78,6 +78,52 @@
   justify-content: center;
 }
 
+.game-layout {
+  align-items: stretch;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-areas:
+    "table"
+    "hand"
+    "controls";
+  grid-template-rows: minmax(15rem, 34vh) minmax(8rem, 1fr) auto;
+  min-height: 100svh;
+  padding: clamp(0.75rem, 2vh, 1.5rem);
+  width: 100%;
+}
+
+.game-layout > .table-area {
+  align-self: start;
+  grid-area: table;
+}
+
+.game-layout > .player-hands {
+  align-items: center;
+  grid-area: hand;
+}
+
+.game-controls {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  grid-area: controls;
+  justify-content: end;
+  padding-top: 0.75rem;
+}
+
+.game-controls--playing {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+@media (max-height: 600px) {
+  .game-layout {
+    grid-template-rows: minmax(12rem, 35vh) minmax(6rem, 1fr) auto;
+  }
+}
+
 .game-heading h1 {
   margin: 0;
 }

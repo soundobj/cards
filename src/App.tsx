@@ -77,9 +77,6 @@ function App() {
   const localPlayer = authoritativePlayers.find(
     (player) => player.id === Number(myPlayerId),
   )
-  const localPlayerName = isHost
-    ? localPlayer?.name
-    : privateHand?.playerName ?? players.find((player) => player.userId === myUserId)?.name
   const localPlayerCards = isHost
     ? localPlayer?.cards ?? []
     : privateHand?.cards ?? []
@@ -245,7 +242,7 @@ function App() {
 
   return (
     <>
-      <section>
+      <section className="game-layout">
         {(Boolean(tableView) || hasLocalHand) &&
           <>
             {tableView && (
@@ -269,6 +266,9 @@ function App() {
             )}
           </>}
 
+        <div className={tableView && !tableView.isGameOver
+          ? 'game-controls game-controls--playing'
+          : 'game-controls'}>
         {tableView?.isGameOver && (
           <p role="status" aria-live="polite">Game over. Final scores are shown above.</p>
         )}
@@ -335,7 +335,7 @@ function App() {
 
         {connected && (
           <>
-            {!state.matches('PLAYING_GAME') && (
+            {!tableView && (
               <ul className='player-list'>
                 {players.map(player => (
                   <li key={player.userId} className='player-list-item'>
@@ -363,6 +363,7 @@ function App() {
             </button>
           </>
         )}
+        </div>
       </section>
     </>
   )
