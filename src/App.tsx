@@ -12,6 +12,7 @@ import PlayerHand from './PlayerHand/PlayerHand'
 import Table from './Table/Table'
 
 function App() {
+  const isDevMode = new URLSearchParams(window.location.search).get('dev') === 'true'
   const [displayName, setDisplayName] = useState('')
   const [fastForwardToFinalHand, setFastForwardToFinalHand] = useState(false)
   const [pendingOnPublicView, setPendingOnPublicView] = useState<BriscaPublicView | null>(null)
@@ -29,7 +30,7 @@ function App() {
     error,
     players,
     myUserId,
-  } = useGetGameRoom('github.soundobj/cards', 2)
+  } = useGetGameRoom('github.soundobj/cards', 4)
   const {
     privateHand,
     publicView: receivedPublicView,
@@ -129,7 +130,7 @@ function App() {
         console.warn('Could not clear previous Brisca view', sendError)
       })
     }
-    send({ type, players: gamePlayers, fastForwardToFinalHand })
+    send({ type, players: gamePlayers, fastForwardToFinalHand: isDevMode && fastForwardToFinalHand })
   }
 
   const cancelGame = () => {
@@ -244,7 +245,7 @@ function App() {
 
   return (
     <>
-      <section id="center">
+      <section>
         {(Boolean(tableView) || hasLocalHand) &&
           <>
             {tableView && (
@@ -255,7 +256,6 @@ function App() {
             {hasLocalHand && (
               <div className="player-hands">
                 <section className="player-seat" key={localPlayer?.id ?? privateHand?.playerId}>
-                  <h3>{localPlayerName}</h3>
                   <PlayerHand
                     cards={localPlayerCards}
                     disabled={isHost
@@ -274,8 +274,7 @@ function App() {
         )}
 
         <div className="game-heading">
-          <h1>{isHost ? 'Create a game' : 'Join a game'}</h1>
-          {isHost && (
+          {isHost && isDevMode && (
             <label className="fast-forward-option">
               <input
                 type="checkbox"
@@ -306,7 +305,7 @@ function App() {
           <>
             <p>
               {isHost
-                ? 'Enter your name to create a game.'
+                ? 'Enter your name.'
                 : 'Enter your name to join the game.'}
             </p>
 
@@ -336,23 +335,19 @@ function App() {
 
         {connected && (
           <>
-            <h2>Game connected!</h2>
-
-            <h3>Players ({players.length})</h3>
-
-            <ul>
-              {players.map(player => (
-                <li key={player.userId}>
-                  {player.name}
-                  {player.isHost ? ' (Host)' : ''}
-                </li>
-              ))}
-            </ul>
+            {!state.matches('PLAYING_GAME') && (
+              <ul className='player-list'>
+                {players.map(player => (
+                  <li key={player.userId} className='player-list-item'>
+                    {player.name}
+                    {player.isHost ? ' (Host)' : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {inviteLink && (
               <div>
-                <p>Share this link with your guests:</p>
-
                 <button
                   onClick={() =>
                     navigator.clipboard.writeText(inviteLink)
@@ -364,7 +359,7 @@ function App() {
             )}
 
             <button onClick={disconnect}>
-              Leave game
+              Leave room
             </button>
           </>
         )}

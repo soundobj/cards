@@ -75,6 +75,7 @@
 }
 
 .game-results__tooltip {
+  box-sizing: border-box;
   background: #fff;
   border: 2px solid #edc36c;
   border-radius: 0.6rem;
@@ -83,13 +84,16 @@
   cursor: default;
   display: none;
   flex-direction: column;
-  left: 50%;
-  max-width: 80vw;
+  left: 0;
+  max-height: 45vh;
+  max-height: 45dvh;
+  max-width: calc(100vw - 2rem);
+  overflow-y: auto;
   padding: 0.5rem;
   position: absolute;
   text-align: center;
   top: calc(100% + 0.5rem);
-  transform: translateX(-50%);
+  transform: none;
   width: max-content;
   z-index: 6;
 }
@@ -106,8 +110,8 @@
 }
 
 .game-results__tooltip-cards {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.35rem;
   justify-content: center;
 }
