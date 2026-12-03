@@ -109,7 +109,7 @@ function App() {
     : receivedPublicView
 
   const startGame = (type: 'prepareGame' | 'newGame') => {
-    if (players.length !== 2) return
+    if (players.length < 2) return
 
     const gamePlayers: Player[] = players.map((roomPlayer, id) => ({
       id,
@@ -147,7 +147,7 @@ function App() {
     if (!isHost || !state.matches('PLAYING_GAME')) return
 
     const playersToDeal = state.context.players ?? []
-    if (playersToDeal.length !== 2) return
+    if (playersToDeal.length < 2) return
 
     for (const player of playersToDeal) {
       const targetUserId = gamePlayerUserIdsRef.current[player.id]
@@ -296,9 +296,9 @@ function App() {
                 startGame('prepareGame')
               }
             }}
-            disabled={!isGameInProgress && players.length !== 2}
+            disabled={!isGameInProgress && players.length < 2}
           >
-            {isGameOver ? 'New game' : isGameInProgress ? 'Cancel game' : players.length !== 2 ? 'Waiting for player' : 'Start game'}
+            {isGameOver ? 'New game' : isGameInProgress ? 'Cancel game' : players.length < 2 ? 'Waiting for player' : 'Start game'}
           </button>
         )}
         {!connected && (
