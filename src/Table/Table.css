@@ -101,7 +101,7 @@
 }
 
 .card-table__hand-winner {
-  animation: announce-hand-winner 1.5s ease both;
+  animation: announce-hand-winner 2s ease both;
   background: rgb(0 0 0 / 75%);
   border-radius: 999px;
   color: #fff;
@@ -155,7 +155,7 @@
   }
 
   20%,
-  75% {
+  90% {
     opacity: 1;
     transform: translateX(-50%) scale(1);
   }

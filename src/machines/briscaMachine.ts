@@ -279,7 +279,7 @@ export const briscaMachine = setup({
         ANNOUNCING_HAND_WINNER: {
           entry: "resolveHand",
           after: {
-            1000: [
+            2000: [
               {
                 guard: "isGameOver",
                 target: "GAME_OVER",
