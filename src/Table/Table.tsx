@@ -1,5 +1,6 @@
 import Card from "../Card/Card";
 import GameResults from "../GameResults/GameResults";
+import SuitIndicator from "../SuitIndicator/SuitIndicator";
 import type { BriscaCard, GameStat } from "../spanishDeck/games/brisca/brisca";
 import "./Table.css";
 
@@ -55,6 +56,11 @@ export function Table({
         </p>
       )}
       <GameResults stats={gameStats} />
+      {isDeckEmpty && gameSuitCard && (
+        <div className="card-table__suit-area">
+          <SuitIndicator gameSuitCard={gameSuitCard} />
+        </div>
+      )}
       {!isDeckEmpty && (
         <section className="card-table__deck-area" aria-label="Deck and game suit card">
           {gameSuitCard && (

@@ -1,0 +1,22 @@
+.suit-indicator {
+  aspect-ratio: 1;
+  border: 2px solid #f4ead8;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  justify-self: end;
+  overflow: hidden;
+  position: relative;
+  width: clamp(2.75rem, 12vw, 4rem);
+}
+
+.suit-indicator img {
+  display: block;
+  height: var(--card-height);
+  left: 50%;
+  max-width: none;
+  object-fit: cover;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--card-width);
+}
