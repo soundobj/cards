@@ -1,20 +1,20 @@
 .playing-card {
   align-items: center;
-  background: #fff;
-  border: 1px solid #c9c9c9;
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 5px rgb(0 0 0 / 15%);
+  /* background: #fff; */
+  /* border: 1px solid #c9c9c9; */
+  /* border-radius: 0.5rem; */
+  /* box-shadow: 0 2px 5px rgb(0 0 0 / 15%); */
   color: #202020;
   display: inline-flex;
   flex-direction: column;
   gap: 0.4rem;
-  height: 6.5rem;
+  height: var(--card-height);
   justify-content: center;
-  width: 4.5rem;
+  width: var(--card-width);
 }
 
 .playing-card__image {
-  border-radius: inherit;
+  border-radius: 0.8rem;
   height: 100%;
   object-fit: contain;
   width: 100%;

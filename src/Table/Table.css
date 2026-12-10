@@ -9,12 +9,13 @@
   grid-template-areas:
     "current-player current-player"
     "played-cards deck";
-  grid-template-columns: minmax(0, 1fr) minmax(6rem, 12rem);
+  grid-template-columns: minmax(0, 1fr) minmax(var(--card-height), 8.5rem);
   grid-template-rows: minmax(1.5rem, auto) minmax(10.75rem, auto);
   min-height: 15rem;
   padding: 0.75rem 1rem 1rem;
   position: relative;
   width: min(100%, 36rem);
+  height: 100%;
 }
 
 .card-table--deck-empty {
@@ -37,10 +38,11 @@
 .card-table__deck-area {
   align-self: center;
   grid-area: deck;
-  height: 10.75rem;
+  height: var(--card-height);
   position: relative;
   justify-self: end;
-  width: 4.5rem;
+  /* The trump card is rotated, so its horizontal footprint is card-height. */
+  width: var(--card-height);
 }
 
 .card-table__deck {
@@ -58,21 +60,23 @@
     0 8px 12px rgb(0 0 0 / 30%),
     inset 0 0 0 2px #edc36c;
   display: flex;
-  height: 6.5rem;
+  /* height: var(--card-height); */
+  height: 120px;
   justify-content: center;
-  left: 0;
+  left: 50%;
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
-  width: 4.5rem;
+  transform: translate(-50%, -50%);
+  /* width: var(--card-width); */
+  width: 85px;
   z-index: 2;
 }
 
 .card-table__trump-card {
-  left: 0%;
+  left: 50%;
   position: absolute;
-  top: calc(20%);
-  transform: translateX(-50%) rotate(270deg);
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(270deg);
   z-index: 1;
 }
 
@@ -121,14 +125,40 @@
 .card-table__played-cards {
   align-items: center;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.15rem;
-  justify-content: center;
-  width: min(9.15rem, 100%);
+  grid-template-columns: repeat(2, max-content);
+  grid-template-rows: repeat(2, max-content);
+  align-content: center;
+  gap: 0.25rem;
+  justify-content: flex-start;
+  height: auto;
+  width: auto;
 }
 
 .card-table__played-card {
+  align-items: center;
+  display: flex;
   justify-self: center;
+}
+
+.card-table__played-card:nth-child(1) {
+  grid-area: 1 / 1;
+}
+
+.card-table__played-card:nth-child(2) {
+  grid-area: 1 / 2;
+}
+
+.card-table__played-card:nth-child(3) {
+  grid-area: 2 / 2;
+}
+
+.card-table__played-card:nth-child(4) {
+  grid-area: 2 / 1;
+}
+
+.card-table__played-card .playing-card {
+  height: clamp(7rem, 13vw, 5rem);
+  width: clamp(4rem, 10vw, 3.85rem);
 }
 
 .card-table__played-area {
@@ -139,7 +169,7 @@
   min-width: 0;
   position: relative;
   z-index: 3;
-  left: -50px;
+  width: 100%;
 }
 
 .card-table__played-card--winner .playing-card {
@@ -175,7 +205,7 @@
 @media (max-width: 420px) {
   .card-table {
     gap: 0.5rem;
-    grid-template-columns: minmax(0, 1fr) 4.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(var(--card-height), 8.5rem);
     padding: 0.5rem;
   }
 

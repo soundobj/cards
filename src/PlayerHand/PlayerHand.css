@@ -15,7 +15,7 @@
   font: inherit;
   padding: 0;
   position: relative;
-  transform-origin: center 130%;
+  transform-origin: center 100%;
   transition: transform 180ms ease;
 }
 

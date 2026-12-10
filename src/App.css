@@ -84,9 +84,8 @@
   display: grid;
   grid-template-areas:
     "table"
-    "hand"
-    "controls";
-  grid-template-rows: minmax(15rem, 34vh) minmax(8rem, 1fr) auto;
+    "bottom";
+  grid-template-rows: minmax(15rem, 1fr) auto;
   min-height: 100svh;
   padding: clamp(0.75rem, 2vh, 1.5rem);
   width: 100%;
@@ -95,6 +94,17 @@
 .game-layout > .table-area {
   align-self: start;
   grid-area: table;
+}
+
+.game-layout > .game-bottom {
+  grid-area: bottom;
+  min-width: 0;
+}
+
+.game-bottom {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .game-layout > .player-hands {
@@ -120,7 +130,42 @@
 
 @media (max-height: 600px) {
   .game-layout {
-    grid-template-rows: minmax(12rem, 35vh) minmax(6rem, 1fr) auto;
+    grid-template-rows: minmax(12rem, 1fr) auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .game-layout {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    height: 100svh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0.5rem;
+  }
+
+  .game-layout > .table-area,
+  .game-layout > .game-bottom {
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .table-area {
+    align-items: center;
+    min-height: 0;
+  }
+
+  .table-area .card-table {
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .game-bottom {
+    justify-content: space-evenly;
+    overflow: auto;
+  }
+
+  .game-controls {
+    padding-top: 0;
   }
 }
 

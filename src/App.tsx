@@ -243,32 +243,31 @@ function App() {
   return (
     <>
       <section className="game-layout">
-        {(Boolean(tableView) || hasLocalHand) &&
-          <>
-            {tableView && (
-              <div className="table-area">
-                <Table {...tableView} />
-              </div>
-            )}
-            {hasLocalHand && (
-              <div className="player-hands">
-                <section className="player-seat" key={localPlayer?.id ?? privateHand?.playerId}>
-                  <PlayerHand
-                    cards={localPlayerCards}
-                    disabled={isHost
-                      ? !isPlayingHand || state.context.currentPlayerId !== localPlayer?.id
-                      : !peerCanPlay || playRequestPending}
-                    onCardClick={(card) => handleCardClick(card.id)}
-                  />
-                  {playRequestError && <p role="alert">{playRequestError}</p>}
-                </section>
-              </div>
-            )}
-          </>}
+        {tableView && (
+          <div className="table-area">
+            <Table {...tableView} />
+          </div>
+        )}
 
-        <div className={tableView && !tableView.isGameOver
-          ? 'game-controls game-controls--playing'
-          : 'game-controls'}>
+        <div className="game-bottom">
+          {hasLocalHand && (
+            <div className="player-hands">
+              <section className="player-seat" key={localPlayer?.id ?? privateHand?.playerId}>
+                <PlayerHand
+                  cards={localPlayerCards}
+                  disabled={isHost
+                    ? !isPlayingHand || state.context.currentPlayerId !== localPlayer?.id
+                    : !peerCanPlay || playRequestPending}
+                  onCardClick={(card) => handleCardClick(card.id)}
+                />
+                {playRequestError && <p role="alert">{playRequestError}</p>}
+              </section>
+            </div>
+          )}
+
+          <div className={tableView && !tableView.isGameOver
+            ? 'game-controls game-controls--playing'
+            : 'game-controls'}>
         {tableView?.isGameOver && (
           <p role="status" aria-live="polite">Game over. Final scores are shown above.</p>
         )}
@@ -284,7 +283,7 @@ function App() {
               Fast-forward to final hand
             </label>
           )}
-        </div>
+          </div>
         {isHost && (
           <button
             onClick={() => {
@@ -363,6 +362,7 @@ function App() {
             </button>
           </>
         )}
+          </div>
         </div>
       </section>
     </>
