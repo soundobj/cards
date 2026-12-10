@@ -63,7 +63,7 @@
   /* height: var(--card-height); */
   height: 120px;
   justify-content: center;
-  left: 50%;
+  left: 68%;
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -123,10 +123,13 @@
 }
 
 .card-table__played-cards {
+  --played-card-width: clamp(5rem, 10vw, 3.85rem);
+  --played-card-height: clamp(7rem, 13vw, 5rem);
+
   align-items: center;
   display: grid;
-  grid-template-columns: repeat(2, max-content);
-  grid-template-rows: repeat(2, max-content);
+  grid-template-columns: repeat(2, var(--played-card-width));
+  grid-template-rows: repeat(2, var(--played-card-height));
   align-content: center;
   gap: 0.25rem;
   justify-content: flex-start;
@@ -157,8 +160,8 @@
 }
 
 .card-table__played-card .playing-card {
-  height: clamp(7rem, 13vw, 5rem);
-  width: clamp(4rem, 10vw, 3.85rem);
+  height: var(--played-card-height);
+  width: var(--played-card-width);
 }
 
 .card-table__played-area {
