@@ -1,8 +1,8 @@
-import { getAvatarOption } from '../avatars'
+import { getAvatarOption, type AvatarId } from '../avatars'
 import './Avatar.css'
 
 type AvatarProps = {
-  avatarId: string
+  avatarId: AvatarId
   className?: string
 }
 
@@ -11,7 +11,8 @@ export function Avatar({ avatarId, className }: AvatarProps) {
 
   return (
     <span className={['avatar', className].filter(Boolean).join(' ')} aria-hidden="true">
-      {option?.image ? <img src={option.image} alt="" /> : option?.emoji ?? '❔'}
+      {option && 'image' in option && <img src={option.image} alt="" />}
+      {option && 'emoji' in option && <span>{option.emoji}</span>}
     </span>
   )
 }

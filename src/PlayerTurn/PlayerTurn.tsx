@@ -1,9 +1,10 @@
 import Avatar from '../Avatar/Avatar'
+import type { AvatarId } from '../avatars'
 import './PlayerTurn.css'
 
 export type TurnPlayer = {
   name: string
-  avatar: string
+  avatar: AvatarId
 }
 
 type PlayerTurnProps = {

@@ -12,6 +12,7 @@ export const avatarOptions = [
 ] as const
 
 export type AvatarId = (typeof avatarOptions)[number]['id']
+export type AvatarOption = (typeof avatarOptions)[number]
 
-export const getAvatarOption = (id: string) =>
+export const getAvatarOption = (id: AvatarId): AvatarOption | undefined =>
   avatarOptions.find((option) => option.id === id)
