@@ -8,9 +8,10 @@ type AvatarProps = {
 
 export function Avatar({ avatarId, className }: AvatarProps) {
   const option = getAvatarOption(avatarId)
+  const isEmoji = option !== undefined && 'emoji' in option
 
   return (
-    <span className={['avatar', className].filter(Boolean).join(' ')} aria-hidden="true">
+    <span className={['avatar', isEmoji && 'avatar--emoji', className].filter(Boolean).join(' ')} aria-hidden="true">
       {option && 'image' in option && <img src={option.image} alt="" />}
       {option && 'emoji' in option && <span>{option.emoji}</span>}
     </span>
