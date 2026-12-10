@@ -1,0 +1,45 @@
+.player-turn {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  grid-area: current-player;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.player-turn__player {
+  align-items: center;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  opacity: 0.38;
+  transition: opacity 180ms ease;
+}
+
+.player-turn__player--current {
+  animation: player-turn-pulse 1.8s ease-in-out infinite;
+  opacity: 1;
+}
+
+.player-turn__player--current .avatar {
+  border-color: #ffe6a6;
+  box-shadow: 0 0 0 2px rgb(255 230 166 / 45%), 0 0 0.75rem rgb(255 230 166 / 55%);
+}
+
+@keyframes player-turn-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+
+  50% {
+    filter: brightness(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-turn__player--current {
+    animation: none;
+  }
+}

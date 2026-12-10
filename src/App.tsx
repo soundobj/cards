@@ -10,10 +10,12 @@ import { useMachine } from '@xstate/react'
 import { getGameStats, type BriscaCard, type Player } from './spanishDeck/games/brisca/brisca'
 import PlayerHand from './PlayerHand/PlayerHand'
 import Table from './Table/Table'
+import AvatarPicker from './AvatarPicker/AvatarPicker'
+import Avatar from './Avatar/Avatar'
 
 function App() {
   const isDevMode = new URLSearchParams(window.location.search).get('dev') === 'true'
-  const [displayName, setDisplayName] = useState('')
+  const [hasLeftRoom, setHasLeftRoom] = useState(false)
   const [fastForwardToFinalHand, setFastForwardToFinalHand] = useState(false)
   const [pendingOnPublicView, setPendingOnPublicView] = useState<BriscaPublicView | null>(null)
   const [playRequestError, setPlayRequestError] = useState<string | null>(null)
@@ -22,6 +24,7 @@ function App() {
 
   const {
     connect,
+    selectAvatar,
     disconnect,
     room,
     isHost,
@@ -55,6 +58,14 @@ function App() {
   }, [actorRef]);
 
   const connected = !!room
+  const myAvatar = players.find((player) => player.userId === myUserId)?.avatar ?? null
+  const unavailableAvatarIds = players
+    .filter((player) => player.userId !== myUserId)
+    .map((player) => player.avatar)
+
+  useEffect(() => {
+    if (!isHost && !hasLeftRoom && !connected && !loading && !error) void connect()
+  }, [connect, connected, error, hasLeftRoom, isHost, loading])
   const authoritativePlayers = state.context.players ?? []
   const isPlayingHand = state.matches({ PLAYING_GAME: 'PLAYING_HAND' })
   const isAnnouncingHandWinner = state.matches({ PLAYING_GAME: 'ANNOUNCING_HAND_WINNER' })
@@ -95,6 +106,7 @@ function App() {
     ? state.matches('PLAYING_GAME')
       ? {
           cards: state.context.tableHand,
+          turnOrder: authoritativePlayers.map((player) => player.name),
           deckCount: state.context.deck.length,
           gameSuitCard: state.context.gameSuitCard,
           currentPlayerId: state.context.currentPlayerId,
@@ -107,6 +119,10 @@ function App() {
         }
       : null
     : receivedPublicView
+  const turnPlayers = tableView?.turnOrder
+    .map((name) => players.find((player) => player.name === name))
+    .filter((player): player is (typeof players)[number] => Boolean(player))
+    .map(({ name, avatar }) => ({ name, avatar })) ?? []
 
   const startGame = (type: 'prepareGame' | 'newGame') => {
     if (players.length < 2) return
@@ -202,6 +218,7 @@ function App() {
 
     const publicView: BriscaPublicView = {
       cards: state.context.tableHand,
+      turnOrder: authoritativePlayers.map((player) => player.name),
       deckCount: state.context.deck.length,
       gameSuitCard: state.context.gameSuitCard,
       currentPlayerId: state.context.currentPlayerId,
@@ -245,7 +262,10 @@ function App() {
       <section className="game-layout">
         {tableView && (
           <div className="table-area">
-            <Table {...tableView} />
+            <Table
+              {...tableView}
+              turnPlayers={turnPlayers}
+            />
           </div>
         )}
 
@@ -300,33 +320,16 @@ function App() {
             {isGameOver ? 'New game' : isGameInProgress ? 'Cancel game' : players.length < 2 ? 'Waiting for player' : 'Start game'}
           </button>
         )}
-        {!connected && (
+        {!myAvatar && (
           <>
             <p>
-              {isHost
-                ? 'Enter your name.'
-                : 'Enter your name to join the game.'}
+              {isHost ? 'Choose an avatar to create the room.' : 'Choose an avatar to join the game.'}
             </p>
-
-            <input
-              type="text"
-              placeholder="Your display name"
-              value={displayName}
-              onChange={event => setDisplayName(event.target.value)}
-              maxLength={24}
+            <AvatarPicker
               disabled={loading}
+              onSelect={selectAvatar}
+              unavailableAvatarIds={unavailableAvatarIds}
             />
-
-            <button
-              onClick={() => connect(displayName)}
-              disabled={loading || !displayName.trim()}
-            >
-              {loading
-                ? 'Connecting...'
-                : isHost
-                  ? 'Create game'
-                  : 'Join game'}
-            </button>
           </>
         )}
 
@@ -338,8 +341,7 @@ function App() {
               <ul className='player-list'>
                 {players.map(player => (
                   <li key={player.userId} className='player-list-item'>
-                    {player.name}
-                    {player.isHost ? ' (Host)' : ''}
+                    <Avatar avatarId={player.avatar} className="player-list-avatar" />
                   </li>
                 ))}
               </ul>
@@ -357,7 +359,10 @@ function App() {
               </div>
             )}
 
-            <button onClick={disconnect}>
+            <button onClick={() => {
+              setHasLeftRoom(true)
+              disconnect()
+            }}>
               Leave room
             </button>
           </>
@@ -365,6 +370,11 @@ function App() {
           </div>
         </div>
       </section>
+      {myAvatar && (
+        <div aria-label="Your avatar" className="my-avatar" role="img">
+          <Avatar avatarId={myAvatar} />
+        </div>
+      )}
     </>
   )
 }

@@ -1,10 +1,18 @@
 
 import { joinRoom } from 'trystero'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getAvatarOption, type AvatarId } from '../avatars'
 
 type Player = {
   userId: string
   name: string
+  avatar: AvatarId
+  isHost: boolean
+}
+
+type PlayerProfile = {
+  name: string
+  avatar: AvatarId | null
   isHost: boolean
 }
 
@@ -24,6 +32,8 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
   )
 
   const roomRef = useRef<ReturnType<typeof joinRoom> | null>(null)
+  const playerProfileRef = useRef<{ set: (profile: PlayerProfile) => void } | null>(null)
+  const resolvingAvatarRef = useRef<AvatarId | null>(null)
   const connectingRef = useRef(false)
   const unsubscribePlayersRef = useRef<(() => void) | null>(null)
 
@@ -35,6 +45,7 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
 
     const room = roomRef.current
     roomRef.current = null
+    playerProfileRef.current = null
 
     if (room) {
       void room.leave()
@@ -47,15 +58,13 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
     }
   }, [])
 
-  const connect = useCallback(async (displayName: string) => {
+  const connect = useCallback(async (avatarId?: AvatarId) => {
     if (roomRef.current || connectingRef.current) return
 
-    const cleanName = displayName.trim().slice(0, 24)
+    if (isHost && !avatarId) return
 
-    if (!cleanName) {
-      setError(new Error('Please enter your name before connecting.'))
-      return
-    }
+    const avatar = avatarId ? getAvatarOption(avatarId) : undefined
+    const cleanName = avatar?.label ?? 'Choosing avatar'
 
     connectingRef.current = true
     setLoading(true)
@@ -88,7 +97,7 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
       console.log('App ID:', appId)
       console.log('Host:', isHost)
       console.log('Maximum players:', maxUsers)
-      console.log('Display name:', cleanName)
+      console.log('Player avatar:', avatarId ?? 'pending selection')
 
       // Prefer the direct local credentials while testing, then use the Worker
       // endpoint in deployed builds so the Metered API key stays server-side.
@@ -190,20 +199,41 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
       // Create shared player profile state.
       const playerState = room.makeUserState('player-profile', {
         name: cleanName,
+        avatar: avatarId ?? null,
         isHost,
       })
+      playerProfileRef.current = playerState
 
       // Update the local player list.
       const updatePlayers = () => {
         const allPlayers = playerState.getAll()
 
+        const selectedByOthers = Object.entries(allPlayers)
+          .filter(([userId, profile]) => userId !== self.userId && profile.avatar)
+          .map(([, profile]) => profile.avatar)
+        const ownProfile = allPlayers[self.userId]
+        if (ownProfile?.avatar && selectedByOthers.includes(ownProfile.avatar)) {
+          const owners = Object.entries(allPlayers)
+            .filter(([, profile]) => profile.avatar === ownProfile.avatar)
+            .map(([userId]) => userId)
+            .sort()
+          if (owners[0] !== self.userId && resolvingAvatarRef.current !== ownProfile.avatar) {
+            resolvingAvatarRef.current = ownProfile.avatar
+            playerState.set({ name: 'Choosing avatar', avatar: null, isHost })
+            setError(new Error('That avatar was chosen by another player. Please choose another one.'))
+          }
+        } else {
+          resolvingAvatarRef.current = null
+        }
+
         const updatedPlayers = Object.entries(allPlayers).map(
           ([userId, profile]) => ({
             userId,
             name: profile.name,
+            avatar: profile.avatar,
             isHost: profile.isHost,
           })
-        )
+        ).filter((player): player is Player => Boolean(player.avatar))
 
         updatedPlayers.sort(
           (a, b) => Number(b.isHost) - Number(a.isHost)
@@ -231,11 +261,13 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
         console.log('[TRYSTERO SEND] player-profile state', {
           userId: self.userId,
           name: cleanName,
+          avatar: avatarId ?? null,
           isHost,
         })
       }
       playerState.set({
         name: cleanName,
+        avatar: avatarId ?? null,
         isHost,
       })
 
@@ -266,6 +298,21 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
     }
   }, [appId, maxUsers, isHost, invitedRoomId, cleanupRoom])
 
+  const selectAvatar = useCallback((avatarId: AvatarId) => {
+    const avatar = getAvatarOption(avatarId)
+    if (!avatar) return
+
+    const playerState = playerProfileRef.current
+    resolvingAvatarRef.current = null
+    if (!playerState) {
+      void connect(avatarId)
+      return
+    }
+
+    setError(null)
+    playerState.set({ name: avatar.label, avatar: avatarId, isHost })
+  }, [connect, isHost])
+
   const disconnect = useCallback(() => {
     cleanupRoom()
     setError(null)
@@ -280,6 +327,7 @@ export function useGetGameRoom(appId: string, maxUsers = 4) {
 
   return {
     connect,
+    selectAvatar,
     disconnect,
     inviteLink,
     isHost,

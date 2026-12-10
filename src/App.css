@@ -329,4 +329,23 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.player-list-item {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.player-list-avatar {
+  width: 2rem;
+}
+
+.my-avatar {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+  position: fixed;
+  z-index: 30;
 }

@@ -1,0 +1,62 @@
+.avatar-picker {
+  left: 50%;
+  position: fixed;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 999;
+}
+
+.avatar-picker__trigger {
+  min-height: 2.75rem;
+}
+
+.avatar-picker__options {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  left: 50%;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 0.5rem;
+  position: fixed;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  /* width: min(22rem, calc(100vw - 2rem)); */
+  z-index: 1000;
+}
+
+.avatar-picker__option {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 0.5rem;
+  justify-content: center;
+  min-width: 0;
+  padding: 0.4rem;
+  text-align: left;
+}
+
+.avatar-picker__option:hover:not([aria-disabled='true']),
+.avatar-picker__option:focus-visible {
+  background: var(--accent-bg);
+  outline: none;
+}
+
+.avatar-picker__option[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.avatar-picker__option .avatar {
+  width: 2.25rem;
+}
+

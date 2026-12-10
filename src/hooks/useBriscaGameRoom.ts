@@ -16,6 +16,7 @@ export type PrivateHandMessage = {
 
 export type BriscaPublicView = {
   cards: PlayedCard[]
+  turnOrder: string[]
   deckCount: number
   gameSuitCard: BriscaCard | null
   currentPlayerId: number | null

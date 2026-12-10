@@ -1,6 +1,7 @@
 import Card from "../Card/Card";
 import GameResults from "../GameResults/GameResults";
 import SuitIndicator from "../SuitIndicator/SuitIndicator";
+import PlayerTurn, { type TurnPlayer } from "../PlayerTurn/PlayerTurn";
 import type { BriscaCard, GameStat } from "../spanishDeck/games/brisca/brisca";
 import "./Table.css";
 
@@ -12,6 +13,7 @@ export type TableProps = {
   handWinnerName: string | null;
   winningCardId: BriscaCard["id"] | null;
   gameStats: GameStat[];
+  turnPlayers: TurnPlayer[];
 };
 
 export function Table({
@@ -22,6 +24,7 @@ export function Table({
   handWinnerName,
   winningCardId,
   gameStats,
+  turnPlayers,
 }: TableProps) {
   const isDeckEmpty = deckCount === 0;
 
@@ -45,11 +48,7 @@ export function Table({
           ))}
         </div>
       </section>
-      {currentPlayerName && (
-        <p className="card-table__current-player" aria-live="polite">
-          {currentPlayerName}'s turn
-        </p>
-      )}
+      <PlayerTurn players={turnPlayers} currentPlayerName={currentPlayerName} />
       {handWinnerName && (
         <p className="card-table__hand-winner" aria-live="assertive">
           {handWinnerName} wins the hand!
