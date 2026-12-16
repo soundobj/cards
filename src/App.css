@@ -101,6 +101,17 @@
   min-width: 0;
 }
 
+.game-layout--home {
+  grid-template-areas: "bottom";
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.game-layout--home > .game-bottom {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 .game-bottom {
   display: flex;
   flex-direction: column;
@@ -162,6 +173,16 @@
   .game-bottom {
     justify-content: space-evenly;
     overflow: auto;
+  }
+
+  .game-layout--home {
+    grid-template-areas: "bottom";
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .game-layout--home .game-bottom {
+    justify-content: center;
+    overflow: visible;
   }
 
   .game-controls {

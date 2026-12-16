@@ -259,7 +259,7 @@ function App() {
 
   return (
     <>
-      <section className="game-layout">
+      <section className={`game-layout${tableView ? '' : ' game-layout--home'}`}>
         {tableView && (
           <div className="table-area">
             <Table

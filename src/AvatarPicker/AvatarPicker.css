@@ -1,13 +1,5 @@
 .avatar-picker {
-  left: 50%;
-  position: fixed;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 999;
-}
-
-.avatar-picker__trigger {
-  min-height: 2.75rem;
+  width: min(100%, 22rem);
 }
 
 .avatar-picker__options {
@@ -17,16 +9,9 @@
   box-shadow: var(--shadow);
   display: grid;
   gap: 0.25rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  left: 50%;
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0.5rem;
-  position: fixed;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  /* width: min(22rem, calc(100vw - 2rem)); */
-  z-index: 1000;
+  width: 100%;
 }
 
 .avatar-picker__option {
@@ -62,5 +47,11 @@
 
 .avatar-picker__option .avatar--emoji {
   font-size: 2.5rem;
+}
+
+@media (max-width: 24rem) {
+  .avatar-picker__options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
