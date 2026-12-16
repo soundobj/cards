@@ -48,7 +48,7 @@ export function Table({
         onClick={() => setIsHistoryOpen(true)}
         type="button"
       >
-        <span aria-hidden="true">↶</span>
+        <span aria-hidden="true">🕘</span>
       </button>
       <section className="card-table__played-area" aria-label="Played cards">
         <PlayedCards cards={cards} winningCardId={winningCardId} />
