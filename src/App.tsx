@@ -77,6 +77,9 @@ function App() {
   const handWinnerName = isAnnouncingHandWinner
     ? authoritativePlayers.find((player) => player.id === state.context.handWinnerId)?.name ?? null
     : null
+  const lastHandWinnerName = authoritativePlayers.find(
+    (player) => player.id === state.context.lastHandWinnerId,
+  )?.name ?? null
   const gameStats = state.matches({ PLAYING_GAME: 'GAME_OVER' })
     ? getGameStats(state.context.players ?? [])
     : []
@@ -106,7 +109,9 @@ function App() {
     ? state.matches('PLAYING_GAME')
       ? {
           cards: state.context.tableHand,
+          lastWonHand: state.context.lastWonHand,
           turnOrder: authoritativePlayers.map((player) => player.name),
+          turnOrderPlayerIds: authoritativePlayers.map((player) => player.id),
           deckCount: state.context.deck.length,
           gameSuitCard: state.context.gameSuitCard,
           currentPlayerId: state.context.currentPlayerId,
@@ -114,15 +119,18 @@ function App() {
           isGameOver,
           currentPlayerName,
           handWinnerName,
+          lastHandWinnerName,
           winningCardId: state.context.handWinningCardId,
           gameStats,
         }
       : null
     : receivedPublicView
-  const turnPlayers = tableView?.turnOrder
-    .map((name) => players.find((player) => player.name === name))
-    .filter((player): player is (typeof players)[number] => Boolean(player))
-    .map(({ name, avatar }) => ({ name, avatar })) ?? []
+  const turnPlayers = tableView?.turnOrder.flatMap((name, index) => {
+    const roomPlayer = players.find((player) => player.name === name)
+    return roomPlayer
+      ? [{ name: roomPlayer.name, avatar: roomPlayer.avatar, playerId: tableView.turnOrderPlayerIds[index] }]
+      : []
+  }) ?? []
 
   const startGame = (type: 'prepareGame' | 'newGame') => {
     if (players.length < 2) return
@@ -218,7 +226,9 @@ function App() {
 
     const publicView: BriscaPublicView = {
       cards: state.context.tableHand,
+      lastWonHand: state.context.lastWonHand,
       turnOrder: authoritativePlayers.map((player) => player.name),
+      turnOrderPlayerIds: authoritativePlayers.map((player) => player.id),
       deckCount: state.context.deck.length,
       gameSuitCard: state.context.gameSuitCard,
       currentPlayerId: state.context.currentPlayerId,
@@ -226,6 +236,7 @@ function App() {
       isGameOver,
       currentPlayerName,
       handWinnerName,
+      lastHandWinnerName,
       winningCardId: state.context.handWinningCardId,
       gameStats: isGameOver ? getGameStats(state.context.players ?? []) : [],
     }

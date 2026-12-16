@@ -20,11 +20,13 @@ import type { Card } from "../spanishDeck/spanishDeck";
 type BriscaContext = {
   deck: BriscaCard[];
   tableHand: PlayedCard[];
+  lastWonHand: PlayedCard[];
   currentPlayerId: number | null;
   gameSuit: BriscaCard | null;
   gameSuitCard: BriscaCard | null;
   gameSuitId: Card["suit"] | null;
   handWinnerId: number | null;
+  lastHandWinnerId: number | null;
   handWinningCardId: BriscaCard["id"] | null;
   players: Player[] | null;
   winners: Player[];
@@ -40,8 +42,10 @@ type BriscaEvent =
 const createInitialGameContext = (players: Player[] | null): BriscaContext => ({
   deck: [],
   tableHand: [],
+  lastWonHand: [],
   currentPlayerId: null,
   handWinnerId: null,
+  lastHandWinnerId: null,
   handWinningCardId: null,
   gameSuit: null,
   gameSuitCard: null,
@@ -150,6 +154,8 @@ export const briscaMachine = setup({
       return {
         currentPlayerId: winnerId,
         handWinnerId: winnerId,
+        lastHandWinnerId: winnerId,
+        lastWonHand: [...context.tableHand],
         handWinningCardId:
           context.tableHand.find((card) => card.playerId === winnerId)?.id ?? null,
         players: setPlayersTurn(winnerId, players),

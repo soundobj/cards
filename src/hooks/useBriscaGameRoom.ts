@@ -16,7 +16,9 @@ export type PrivateHandMessage = {
 
 export type BriscaPublicView = {
   cards: PlayedCard[]
+  lastWonHand: PlayedCard[]
   turnOrder: string[]
+  turnOrderPlayerIds: number[]
   deckCount: number
   gameSuitCard: BriscaCard | null
   currentPlayerId: number | null
@@ -24,6 +26,7 @@ export type BriscaPublicView = {
   isGameOver: boolean
   currentPlayerName: string | null
   handWinnerName: string | null
+  lastHandWinnerName: string | null
   winningCardId: BriscaCard['id'] | null
   gameStats: GameStat[]
 }
@@ -50,8 +53,9 @@ type BriscaWireMessage =
     }
   | {
       type: 'public-view'
-      view: Omit<BriscaPublicView, 'cards' | 'gameSuitCard' | 'gameStats'> & {
+      view: Omit<BriscaPublicView, 'cards' | 'lastWonHand' | 'gameSuitCard' | 'gameStats'> & {
         tableCards: [CardId, number][]
+        lastWonHandCards: [CardId, number][]
         gameSuitCardId: CardId | null
         gameStats: CompactGameStat[]
       }
@@ -94,12 +98,13 @@ function encodeMessage(message: BriscaGameMessage): BriscaWireMessage {
     }
   }
 
-  const { cards, gameSuitCard, gameStats, ...publicFields } = message.view
+  const { cards, lastWonHand, gameSuitCard, gameStats, ...publicFields } = message.view
   return {
     type: 'public-view',
     view: {
       ...publicFields,
       tableCards: cards.map((card) => [card.id, card.playerId] as [CardId, number]),
+      lastWonHandCards: lastWonHand.map((card) => [card.id, card.playerId] as [CardId, number]),
       gameSuitCardId: gameSuitCard?.id ?? null,
       gameStats: gameStats.map(({ playerId, name, points, isWinner, wonCards }) => ({
         playerId,
@@ -123,12 +128,13 @@ function decodeMessage(message: BriscaWireMessage): BriscaGameMessage {
     }
   }
 
-  const { tableCards, gameSuitCardId, gameStats, ...publicFields } = message.view
+  const { tableCards, lastWonHandCards, gameSuitCardId, gameStats, ...publicFields } = message.view
   return {
     type: 'public-view',
     view: {
       ...publicFields,
       cards: tableCards.map(([cardId, playerId]) => ({ ...cardFromId(cardId), playerId })),
+      lastWonHand: lastWonHandCards.map(([cardId, playerId]) => ({ ...cardFromId(cardId), playerId })),
       gameSuitCard: gameSuitCardId ? cardFromId(gameSuitCardId) : null,
       gameStats: gameStats.map(({ wonCardIds, ...stat }) => ({
         ...stat,

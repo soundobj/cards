@@ -5,6 +5,7 @@ import './PlayerTurn.css'
 export type TurnPlayer = {
   name: string
   avatar: AvatarId
+  playerId?: number
 }
 
 type PlayerTurnProps = {
